@@ -7,7 +7,6 @@ import com.backend.entities.Job;
 import com.backend.entities.enums.Industry;
 import com.backend.entities.enums.JobStatus;
 import com.backend.entities.enums.JobType;
-import com.backend.exceptions.InvalidOperationException;
 import com.backend.exceptions.ResourceNotFoundException;
 import com.backend.repository.CompanyRepository;
 import com.backend.repository.JobRepository;
@@ -78,19 +77,11 @@ public class JobService {
             String title,
             Long companyId) {
 
-        int updatedRows =
-                jobRepository.updateSalaryByTitleAndCompany(
-                        salary,
-                        title,
-                        companyId);
+        Job job = jobRepository.findByTitleAndCompanyId(title, companyId)
+                .orElseThrow();
 
-        if (updatedRows == 0) {
-            throw new ResourceNotFoundException(
-                    "Job not found with title: "
-                            + title
-                            + " and companyId: "
-                            + companyId);
-        }
+        job.setSalary(salary);
+
 
         return "Salary updated successfully";
     }
@@ -120,19 +111,24 @@ public class JobService {
             String companyName,
             JobType jobType) {
 
-        int updatedRows =
-                jobRepository.updateStatusByCompanyAndJobType(
-                        status,
+        List<Job> updateEntity =
+                jobRepository.findByCompanyNameAndJobType(
                         companyName,
                         jobType);
 
-        if (updatedRows == 0) {
-            throw new InvalidOperationException(
+        //for all job update job status
+        if (updateEntity.isEmpty()) {
+            throw new ResourceNotFoundException(
                     "No jobs found for company: "
                             + companyName
                             + " and job type: "
                             + jobType);
         }
+
+        for (Job job : updateEntity) {
+            job.setStatus(status);
+        }
+
 
         return "Status updated successfully";
     }
